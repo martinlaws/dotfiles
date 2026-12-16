@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# chaos-dashboard.sh — run the chaos dashboard as a supervised service on :2424.
+# chaos-dashboard.sh — run the chaos dashboard's server as a supervised service on :2424.
 #
 # Loaded by ca.mlaws.chaos-dashboard (~/dotfiles/config/launchd/). It exists for
 # the desk panel (reMarkable 2), which fetches /frame.raw from this server, so
 # it has to be up without anyone opening a tab.
+#
+# It runs dashboard/src/server.ts (node:http) from source through tsx: no
+# framework and no build step, so a restart is a second or two.
 #
 # Four things here look like boilerplate and are not:
 #
@@ -21,12 +24,13 @@
 #    file — and a laptop that has been shut for a day would push a stale cache
 #    that /morning then trusts. Studio only.
 #
-# 3. exit 0 on every failure. The plist sets KeepAlive, so a non-zero exit is a
-#    throttled crash loop. Say what broke, in the log, and stop.
+# 3. exit 0 on every precondition failure. The plist's KeepAlive is
+#    {SuccessfulExit: false}: a crash (non-zero) relaunches after the throttle,
+#    and an exit 0 stays down until someone fixes the cause and kickstarts it.
+#    Say what broke, in the log, and stop.
 #
-# 4. Refusing to start on a failed build. A stale server serves a stale frame,
-#    and e-ink holds its last frame forever — a quiet lie on the glass is worse
-#    than a loud fetch failure in render.sh.
+# 4. exec, not a child. launchd supervises the server process itself, so its
+#    signals reach it and a crash is the server's own exit code.
 
 set -uo pipefail
 
@@ -56,42 +60,23 @@ command -v node >/dev/null 2>&1 || {
   log "✗ node not on PATH — is ~/.local/share/fnm/aliases/default/bin still there?"
   exit 0
 }
-[ -x node_modules/.bin/next ] || {
-  log "✗ node_modules/.bin/next missing — run 'npm ci' in $DASHBOARD, then:"
+[ -d node_modules/tsx ] || {
+  log "✗ node_modules/tsx missing — run 'npm ci' in $DASHBOARD, then:"
   log "    launchctl kickstart -k gui/\$(id -u)/$LABEL"
   exit 0
 }
-
-# ── build, only when stale ───────────────────────────────────────────────────
-# `[ src -newer .next/BUILD_ID ]` would be wrong: a directory's mtime moves only
-# when entries are added or removed, not when a file inside is edited. find with
-# -print -quit stops at the first newer file, so this is cheap.
-WATCH=(src public package.json package-lock.json next.config.ts tsconfig.json)
-needs_build=0
-if [ ! -f .next/BUILD_ID ]; then
-  log "no .next/BUILD_ID — building."
-  needs_build=1
-elif [ -n "$(find "${WATCH[@]}" -newer .next/BUILD_ID -print -quit 2>/dev/null)" ]; then
-  log "build is stale (source newer than .next/BUILD_ID) — rebuilding."
-  needs_build=1
-fi
-
-if [ "$needs_build" = 1 ]; then
-  if npm run build; then
-    log "✓ build complete."
-  else
-    log "✗ next build FAILED — refusing to serve a stale build. Fix it, then:"
-    log "    launchctl kickstart -k gui/\$(id -u)/$LABEL"
-    exit 0
-  fi
-fi
+[ -f src/server.ts ] || {
+  log "✗ src/server.ts missing — is $DASHBOARD on a commit from before the server? Not starting."
+  exit 0
+}
 
 # 127.0.0.1 deliberately: /frame.raw renders by pointing headless Chrome at this
 # same server, and the desk panel reaches it only through the tether's ssh -R
 # tunnel over the USB cable. No reason to put the whole dashboard —
-# every parser, every client name — on the LAN.
+# every reader, every client name — on the LAN.
 #
-# exec the binary rather than `npm start` so launchd supervises next itself and
-# signals reach it, instead of supervising an npm wrapper process.
-log "starting next start on 127.0.0.1:2424 (node $(node --version))"
-exec node_modules/.bin/next start --hostname 127.0.0.1 --port 2424
+# `node --import tsx`, not the tsx CLI and not `npm start`: one process, the
+# server itself, so launchd supervises it directly and its pid is the one the
+# frame's renders name. The server binds 127.0.0.1 itself; PORT is the port.
+log "starting src/server.ts on 127.0.0.1:2424 (node $(node --version))"
+PORT=2424 exec node --import tsx src/server.ts

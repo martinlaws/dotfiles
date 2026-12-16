@@ -1,6 +1,6 @@
 #!/bin/bash
 # setup-dashboard-agents.sh — install + load the chaos dashboard launchd agents:
-#   ca.mlaws.chaos-dashboard  (next start on :2424, supervised)
+#   ca.mlaws.chaos-dashboard  (dashboard/src/server.ts on :2424, supervised)
 #   ca.mlaws.chaos-calendar   (npm run refresh-calendar, every 15 min)
 #   ca.mlaws.chaos-weather    (npm run refresh-weather, hourly)
 #

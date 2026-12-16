@@ -6,7 +6,7 @@
      the wrapper checks again at runtime, because these dotfiles are shared with
      the MacBook Pro and dashboard/.cache/calendar.json is git-tracked.
 
-     WorkingDirectory is load-bearing, not tidiness: the app resolves the repo
+     WorkingDirectory is load-bearing, not tidiness: the server resolves the repo
      with `path.resolve(process.cwd(), "..")` (src/lib/chaos-root.ts) and reads
      the calendar cache from `process.cwd()/.cache/`. A wrong cwd makes every
      parser return nothing, silently — no error, just an empty panel.
@@ -25,8 +25,14 @@
     <string>__HOME__/code/chaos/dashboard</string>
     <key>RunAtLoad</key>
     <true/>
+    <!-- Relaunch on a crash only. The wrapper exits 0 on purpose when it
+         cannot start (wrong host, no node_modules, no src/server.ts), and
+         that stays down until fixed, instead of retrying every 30 s. -->
     <key>KeepAlive</key>
-    <true/>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
     <key>ThrottleInterval</key>
     <integer>30</integer>
     <key>StandardOutPath</key>
