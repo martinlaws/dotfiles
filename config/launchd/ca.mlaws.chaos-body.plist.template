@@ -27,11 +27,19 @@
      0: every connected source read. 4: a connected source failed, or none is
      connected; that run leaves ~/.local/state/chaos/body/<day>.failed.md,
      which tools/liveness names. 1: a refusal, in the out log (the wrong host
-     leaves no report; another run holding the lock leaves one only when the
-     day has none), or a crash, in the err log with no report. 2: python3.15
-     could not open body.py (a chaos branch without tools/body). 127: no
-     python3.15 on the PATH. 78: no working folder. The out log has one line
-     per source and never a figure or a secret.
+     leaves no report; another run holding the lock leaves one unless the day
+     already has a good one, replacing an earlier failed one), or a crash, in
+     the err log with no report. 2: body.py is missing (a chaos branch without
+     tools/body) or refused its arguments (a usage line in the out log).
+     127: no python3.15 on the PATH. 78: launchd could not set the job up (no
+     working folder or log folder). The out log has one line per source and
+     never a figure or a secret.
+
+     After install, on each Mac that runs it, mark python@3.15 installed on
+     request (brew tab, with its installed-on-request flag). Where the keg
+     came in only as another formula's dependency, the Brewfile line alone
+     does not keep brew autoremove from taking it once that formula moves to
+     a newer Python.
 
      TZ is belt and braces for the process; launchd reads the 10:47 in the
      system time zone. launchd also passes HOME, USER, LOGNAME, SHELL and
