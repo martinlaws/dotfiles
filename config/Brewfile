@@ -12,6 +12,9 @@ brew "yarn"             # Fast, reliable dependency management
 brew "pnpm"             # Fast, disk space efficient package manager
 brew "fnm"              # Fast Node Manager - Rust-based version manager
 
+# Python: ca.mlaws.chaos-body runs python3.15 (named as brew lists it, not the alias)
+brew "python@3.15"
+
 # GitHub CLI
 brew "gh"               # GitHub command-line tool
 
