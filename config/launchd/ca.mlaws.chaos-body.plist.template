@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Installed (with __HOME__ substituted) by ~/code/chaos/tools/body/install.sh,
+     which also builds its helper virtualenv. Studio only: install.sh checks
+     the host, and body.py pull refuses on any other machine, so a plist that
+     somehow lands on the MacBook does nothing. What it reads and where it
+     writes: chaos tools/body/README.md (private; none of it belongs here).
+
+     StartCalendarInterval, once a day at 10:47. No KeepAlive and no
+     RunAtLoad. One source is asked at most once in 20 hours, so a run before
+     the day's data is in (a login at 3 am, or the catch-up launchd fires on
+     wake) would spend that day's ask early; the Studio never sleeps, so only
+     a login can do that, and RunAtLoad would do it on every one. For the
+     same reason a pull by hand within 20 hours of the next 10:47 (normally
+     after 14:47) makes that run skip the source. A reboot or a login after
+     10:47 costs that day's run: tools/liveness reports the missing day, and
+     scripts/doctor.sh does not check this agent.
+
+     python3.15 through /usr/bin/env on the PATH below: the keg
+     config/Brewfile pins, which Homebrew links under that name whether or
+     not it is the default. Not /usr/bin/python3, a shim into Xcode that
+     refuses to run after an Xcode update until the licence is accepted.
+     body.py is stdlib only and Python 3.9 safe.
+
+     Exit codes, as `launchctl print gui/$(id -u)/ca.mlaws.chaos-body` gives
+     them ("last exit code"; `launchctl list <label>` shows 256 times these).
+     0: every connected source read. 4: a connected source failed, or none is
+     connected; that run leaves ~/.local/state/chaos/body/<day>.failed.md,
+     which tools/liveness names. 1: a refusal, in the out log (the wrong host
+     leaves no report; another run holding the lock leaves one unless the day
+     already has a good one, replacing an earlier failed one), or a crash, in
+     the err log with no report. 2: body.py is missing (a chaos branch without
+     tools/body) or refused its arguments (a usage line in the out log).
+     127: no python3.15 on the PATH. 78: launchd could not set the job up (no
+     working folder or log folder). The out log has one line per source and
+     never a figure or a secret.
+
+     After install, on each Mac that runs it, mark python@3.15 installed on
+     request (brew tab, with its installed-on-request flag). Where the keg
+     came in only as another formula's dependency, the Brewfile line alone
+     does not keep brew autoremove from taking it once that formula moves to
+     a newer Python.
+
+     TZ is belt and braces for the process; launchd reads the 10:47 in the
+     system time zone. launchd also passes HOME, USER, LOGNAME, SHELL and
+     TMPDIR; body.py needs HOME. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>ca.mlaws.chaos-body</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/env</string>
+        <string>python3.15</string>
+        <string>-I</string>
+        <string>__HOME__/code/chaos/tools/body/body.py</string>
+        <string>pull</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>__HOME__/code/chaos</string>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>10</integer>
+        <key>Minute</key>
+        <integer>47</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>__HOME__/.local/state/chaos-body.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/.local/state/chaos-body.err.log</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+        <key>TZ</key>
+        <string>America/Toronto</string>
+    </dict>
+</dict>
+</plist>
