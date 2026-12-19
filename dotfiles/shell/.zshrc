@@ -7,6 +7,11 @@
 autoload -Uz compinit
 compinit
 
+# Shell options for Claude Code's Bash tool (card 6e, technical/2026-11-11-dx-review/lanes/gates.settings-proposal.md §G):
+# an unmatched glob passes through instead of aborting the command, and a word
+# starting with = stays a word. Added 2026-12-19 at Martin's ask (/garden quick).
+unsetopt EQUALS NOMATCH
+
 # Aliases
 alias mbrew="arch -arm64 brew"
 alias lfg="claude --dangerously-skip-permissions"
